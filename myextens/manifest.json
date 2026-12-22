@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Lichess Move Scraper",
+  "version": "1.0",
+  "description": "Scrapes the current move list from Lichess games and analysis boards.",
+  "permissions": [
+    "activeTab",
+    "debugger"
+  ],
+  "host_permissions": [
+    "https://lichess.org/*",
+    "http://localhost:7070/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://lichess.org/*"
+      ],
+      "js": [
+        "content.js"
+      ]
+    }
+  ]
+}

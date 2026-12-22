@@ -1,0 +1,262 @@
+package database;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.TextNode;
+import com.github.bhlangonijr.chesslib.Board;
+import com.github.bhlangonijr.chesslib.Piece;
+import com.github.bhlangonijr.chesslib.move.Move;
+import com.github.bhlangonijr.chesslib.move.MoveList;
+import org.apache.http.HttpResponse;
+import org.apache.http.client.methods.HttpGet;
+import org.apache.http.client.utils.URIBuilder;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClientBuilder;
+import org.apache.http.util.EntityUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.net.URISyntaxException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Random;
+
+public class Utils {
+
+    private static final Logger logger = LoggerFactory.getLogger(Utils.class);
+
+    private static final Random RANDOM = new Random();
+
+    public static final Comparator<MoveNode> SCORE_THEN_UCI_MOVE_NODE_COMPARATOR = (o1, o2) ->
+
+    {
+        if (o1.score.canConvertToInt()) {
+            if (o2.score.canConvertToInt()) {
+                if (o2.score.asInt() != o1.score.asInt()) {
+                    return o2.score.asInt() - o1.score.asInt();
+                }
+                return o2.uci.compareTo(o1.uci);
+            } else {
+                return -1;
+            }
+        } else {
+            if (o2.score.canConvertToInt()) {
+                return 1;
+            } else {
+                return 0;
+            }
+        }
+
+    };
+
+    public static void sleep(long a, long b) {
+        try {
+            Thread.sleep(a + RANDOM.nextLong(b - a));
+        } catch (InterruptedException _) {
+        }
+    }
+
+    public static String getNote(MoveNode moveNode) {
+        List<String> parts = new ArrayList<>();
+        if (moveNode.stockfishCp != null) {
+            parts.add("SF: " + moveNode.stockfishCp);
+        }
+        if (moveNode.whiteDrawIn != null) {
+            parts.add("WDI: " + moveNode.whiteDrawIn);
+        }
+        if (moveNode.blackDrawIn != null) {
+            parts.add("BDI: " + moveNode.blackDrawIn);
+        }
+        return String.join("<br />", parts);
+    }
+
+    private static void getFromDatabaseAndCreateDummyIfNotPresent(String dbFenByUI) {
+        Position byFen = Database.INSTANCE.getByFen(dbFenByUI);
+
+        if (byFen.getChessDBNode() == null) {
+            ChessDBNode chessDBNodeCandidate = new ChessDBNode();
+            Board board = getBoard(dbFenByUI);
+            if (board.isMated()) {
+                chessDBNodeCandidate.status = "checkmate";
+            } else if (board.isStaleMate()) {
+                chessDBNodeCandidate.status = "stalemate";
+            } else {
+                chessDBNodeCandidate.status = "ok";
+                chessDBNodeCandidate.moves = new ArrayList<>();
+                for (Move move : board.legalMoves()) {
+                    MoveNode moveNode = new MoveNode();
+                    moveNode.uci = move.toString();
+                    moveNode.rank = 0;
+                    moveNode.winrate = "50.00";
+                    moveNode.note = "Utils:76";
+                    moveNode.score = new TextNode("??");
+                    chessDBNodeCandidate.moves.add(moveNode);
+                }
+            }
+            byFen.setChessDBNode(chessDBNodeCandidate);
+            Database.INSTANCE.saveByFen(dbFenByUI, byFen);
+        }
+    }
+
+    public static boolean useEndGameTableBase(MoveList moveList) {
+        return useEndGameTableBase(getBoard(getDbKeyBySan(moveList)));
+    }
+
+    public static boolean useEndGameTableBase(String dbFen) {
+        return useEndGameTableBase(getBoard(dbFen));
+    }
+
+    private static boolean useEndGameTableBase(Board board) {
+
+        int blackRooks = board.getPieceLocation(Piece.BLACK_ROOK).size();
+        int blackKnights = board.getPieceLocation(Piece.BLACK_KNIGHT).size();
+        int blackBishops = board.getPieceLocation(Piece.BLACK_BISHOP).size();
+        int blackQueens = board.getPieceLocation(Piece.BLACK_QUEEN).size();
+        int blackPawns = board.getPieceLocation(Piece.BLACK_PAWN).size();
+
+        int whiteRooks = board.getPieceLocation(Piece.WHITE_ROOK).size();
+        int whiteKnights = board.getPieceLocation(Piece.WHITE_KNIGHT).size();
+        int whiteBishops = board.getPieceLocation(Piece.WHITE_BISHOP).size();
+        int whiteQueens = board.getPieceLocation(Piece.WHITE_QUEEN).size();
+        int whitePawns = board.getPieceLocation(Piece.WHITE_PAWN).size();
+
+        return blackBishops + blackKnights + blackPawns + blackQueens + blackRooks +
+                whiteBishops + whitePawns + whiteQueens + whiteRooks + whiteKnights <= 5;
+
+    }
+
+    public static String getDbKeyBySan(MoveList moveList) {
+        Board board = new Board();
+        String dbKey = board.getFen(false, true);
+
+        for (Move move : moveList) {
+            board.doMove(move, true);
+            if (board.getHalfMoveCounter() > 0) {
+                if (!dbKey.contains(" moves ")) {
+                    dbKey += " moves";
+                }
+                dbKey += " " + move.toString();
+            } else {
+                dbKey = board.getFen(false, true);
+            }
+        }
+        return dbKey;
+    }
+
+    public static String getChessDbChinaFenByUI(String fen) {
+        if (!fen.contains("moves")) {
+            Board board = new Board();
+            board.loadFromFen(fen);
+            return board.getFen(false, true);
+        }
+        String[] fenParts = fen.split(" moves ");
+        Board board = new Board();
+        board.loadFromFen(fenParts[0]);
+
+        String[] moves = fenParts[1].split(" ");
+
+        for (String move : moves) {
+            Move foundLegalMove = board.legalMoves().stream().filter(it -> it.toString().equals(move)).findFirst().get();
+            board.doMove(foundLegalMove, true);
+        }
+
+        return board.getFen(false, true);
+    }
+
+
+    private static void queryMyself(String universalFen) {
+        logger.info(universalFen);
+        try (CloseableHttpClient client = HttpClientBuilder.create().build()) {
+            URIBuilder builder = new URIBuilder("https://www.chessdb.cn/cdb.php");
+
+            builder.addParameter("action", "queryall");
+            builder.addParameter("learn", "1");
+            builder.addParameter("showall", "1");
+            builder.addParameter("board", getChessDbChinaFenByUI(universalFen));
+            builder.addParameter("json", "1");
+
+            HttpGet request = new HttpGet(builder.build());
+
+            HttpResponse response = client.execute(request);
+
+            ObjectMapper mapper = new ObjectMapper();
+            mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+            String backupResponse = EntityUtils.toString(response.getEntity());
+            ChessDBNode chessDBNode = mapper.readValue(backupResponse, ChessDBNode.class);
+
+            Position byFen = Database.INSTANCE.getByFen(universalFen);
+            byFen.setChessDBNode(chessDBNode);
+            Database.INSTANCE.saveByFen(universalFen, byFen);
+
+        } catch (IOException | URISyntaxException e) {
+            logger.error(e.getMessage(), e);
+        }
+    }
+
+    public static Board getBoard(String uiFenOrDbFen) {
+        if (!uiFenOrDbFen.contains("moves")) {
+            Board board = new Board();
+            board.loadFromFen(uiFenOrDbFen);
+            return board;
+        }
+        String[] fenParts = uiFenOrDbFen.split(" moves ");
+        Board board = new Board();
+        board.loadFromFen(fenParts[0]);
+
+        String[] moves = fenParts[1].split(" ");
+
+        for (String move : moves) {
+            Move foundLegalMove = board.legalMoves().stream().filter(it -> it.toString().equals(move)).findFirst().get();
+            board.doMove(foundLegalMove, true);
+        }
+
+        return board;
+    }
+
+    public static String getDbFenByUI(String fen) {
+        if (!fen.contains("moves")) {
+            Board board = new Board();
+            board.loadFromFen(fen);
+            return board.getFen(false, true);
+        }
+        String[] fenParts = fen.split(" moves ");
+        Board board = new Board();
+        board.loadFromFen(fenParts[0]);
+
+        return board.getFen(false, true) + " moves " + fenParts[1];
+    }
+
+    public static Position getFromDB(MoveList moveList,
+                                     boolean getFromChessDbCnIfEmpty,
+                                     boolean retryGetFromChessDbCnIfEmpty,
+                                     boolean createDummyIfNotExist) {
+        String dbFen = Utils.getDbKeyBySan(moveList);
+        return getFromDB(dbFen, getFromChessDbCnIfEmpty, retryGetFromChessDbCnIfEmpty, createDummyIfNotExist);
+    }
+
+    public static Position getFromDB(String dbFen,
+                                     boolean getFromChessDbCnIfEmpty,
+                                     boolean retryGetFromChessDbCnIfEmpty,
+                                     boolean createDummyIfNotExist) {
+        Position byFen = Database.INSTANCE.getByFen(dbFen);
+        if (byFen.getChessDBNode() == null && getFromChessDbCnIfEmpty) {
+            queryMyself(dbFen);
+            byFen = Database.INSTANCE.getByFen(dbFen);
+        }
+        if (byFen.getChessDBNode() != null && retryGetFromChessDbCnIfEmpty &&
+                byFen.getChessDBNode().status.equals("ok") && byFen.getChessDBNode().moves.stream().filter(move -> move.score.canConvertToInt()).toList().isEmpty()) {
+            queryMyself(dbFen);
+            byFen = Database.INSTANCE.getByFen(dbFen);
+        }
+        if (byFen.getChessDBNode() == null && createDummyIfNotExist) {
+            getFromDatabaseAndCreateDummyIfNotPresent(dbFen);
+            byFen = Database.INSTANCE.getByFen(dbFen);
+        }
+        return byFen;
+    }
+
+
+}

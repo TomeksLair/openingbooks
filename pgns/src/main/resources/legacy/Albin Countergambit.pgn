@@ -1,0 +1,9 @@
+[Event "Pasted PGN"]
+[Site "https://chessboardmagic.com"]
+[Date "2026.02.10"]
+[Round "-"]
+[White "-"]
+[Black "-"]
+[Result "*"]
+
+1. d4 d5 2. c4 e5 3. dxe5 d4 (3... dxc4 4. Qxd8+ Kxd8 5. Nc3 Nc6 (5... Bb4 6. e4 Nc6 7. f4) (5... Be6 6. e4 Nc6 7. f4 Bb4 8. f5 Bd7 9. Bf4 Nd4 10. O-O-O c5) 6. Nf3) (3... Nc6 4. cxd5 Nxe5 5. e4 Nf6 6. Nc3 Bc5 7. Nf3 Neg4 8. Bb5+ Bd7 9. Bxd7+ Qxd7 10. O-O O-O 11. h3 Nxf2 12. Rxf2 Bxf2+ 13. Kxf2 Rfe8 14. e5 Nh5 15. g4 Qe7 16. gxh5 f6 17. e6) (3... Ne7 4. Nf3 Nbc6 5. cxd5 Qxd5 6. Qxd5 Nxd5 7. a3 h6 8. h4) 4. Nf3 Nc6 (4... c5 5. e3 Nc6 (5... Bg4 6. Be2) (5... dxe3 6. Qxd8+) 6. exd4 cxd4 7. Bd3 Bg4 8. O-O Bc5 9. h3 Bh5 10. Nbd2 Nge7 11. Re1 O-O 12. Bxh7+ Kxh7 13. Ng5+ Kg6) (4... Bb4+ 5. Nbd2) 5. a3 Bg4 (5... Nge7 6. b4 Ng6 7. Bb2 Ncxe5 (7... Ngxe5 8. Nxe5 Nxe5 9. e3) (7... a5 8. b5 Ncxe5 9. Nxe5 Nxe5 10. Bxd4 Nxc4 11. e3 Be6 12. Qc2 Nd6 13. Nd2) 8. Nxe5 Nxe5 9. e3) (5... a5 6. e3 Bc5 (6... Bg4 7. Be2) 7. exd4 Bxd4 8. Be2) (5... Be6 6. b4 Bxc4 7. Nbd2) (5... Bf5 6. Nbd2) (5... f6 6. exf6) (5... g6 6. Bg5 Qd7 7. Bf4 Bg7 8. g3 Nge7 9. Nbd2 Qg4 10. Ne4 Nxe5 11. Nxe5) 6. Nbd2 Nge7 (6... Bc5 7. b4 Be7 8. h3) (6... f6 7. h3) (6... Qe7 7. h3 Bh5 8. g4 Bg6 9. b4) (6... Qd7 7. h3 Bh5 8. b4) (6... a5 7. h3 Bxf3 8. Nxf3 Bc5 9. g3 Qe7 10. Qa4) (6... Bxf3 7. Nxf3 Nh6 8. g3) 7. h3 Bxf3 (7... Bh5 8. b4) 8. Nxf3 Ng6 9. e6 fxe6 10. g3

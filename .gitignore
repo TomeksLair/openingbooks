@@ -1,0 +1,9 @@
+target/
+
+src/main/java/v2/ConfidentialConfig.java
+ChessifyClient.log
+# JetBrains IDE
+.idea/
+
+*.iml
+/orange.2023.iml
