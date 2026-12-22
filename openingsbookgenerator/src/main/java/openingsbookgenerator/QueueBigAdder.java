@@ -18,19 +18,14 @@ public class QueueBigAdder {
 
     private static final Logger logger = LoggerFactory.getLogger(QueueBigAdder.class);
 
-    private static final Random RANDOM = new Random();
-
     private final static String filename = switch (System.getenv("COMPUTERNAME")) {
         case "DESKTOP-7EO4934" -> "d:\\pgns\\DESKTOP-34MSTI6.sqlite";
+        case "DESKTOP-VJ2NA43" -> "d:\\pgns\\DESKTOP-VJ2NA43.sqlite";
         default -> throw new IllegalStateException("Unexpected value: " + System.getenv("COMPUTERNAME"));
     };
 
 
-    public static String getFilename() {
-        return filename;
-    }
-
-    static void main(String[] args) throws Exception {
+    static void main(String[] args) {
 
         ddl();
 
@@ -59,6 +54,8 @@ public class QueueBigAdder {
 
             List<String> files = new ArrayList<>(
                     Arrays.asList(directory.list()).stream().filter(it -> !it.endsWith(".delete")).toList());
+
+            progress = files.size();
 
             Collections.shuffle(files);
             for (String file : files) {
@@ -108,7 +105,7 @@ public class QueueBigAdder {
                 cachedGames.add(sanWithMoveNumbers);
             }
             addGame(cachedGames);
-            progress++;
+            progress--;
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

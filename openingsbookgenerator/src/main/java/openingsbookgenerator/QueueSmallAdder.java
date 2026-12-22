@@ -10,7 +10,6 @@ import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.sql.DriverManager;
 import java.util.List;
-import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -19,12 +18,9 @@ public class QueueSmallAdder {
 
     private static final Logger logger = LoggerFactory.getLogger(QueueSmallAdder.class);
 
-    private static final Random RANDOM = new Random();
-
     private final static String filename = switch (System.getenv("COMPUTERNAME")) {
-        case "DESKTOP-7EO4934" -> "d:\\pgns\\DESKTOP-34MSTI6.sqlite";
-        case "DESKTOP-34MSTI6" ->
-                "C:\\Users\\Pro\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
+        case "DESKTOP-34MSTI6", "DESKTOP-VJ2NA43" ->
+                "C:\\Users\\User\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
         default -> throw new IllegalStateException("Unexpected value: " + System.getenv("COMPUTERNAME"));
     };
 
@@ -45,8 +41,8 @@ public class QueueSmallAdder {
         );
 
         List<String> files = List.of(
-                "C:\\Users\\Pro\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\GroobyTommy-black.pgn",
-                "C:\\Users\\Pro\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\GroobyTommy-white.pgn"
+                "C:\\Users\\User\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\GroobyTommy-black.pgn",
+                "C:\\Users\\User\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\GroobyTommy-white.pgn"
         );
         for (String file : files) {
             onePgn2(file);
@@ -66,6 +62,11 @@ public class QueueSmallAdder {
         try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(pgnPath)))) {
             for (String pgn : br.readAllLines()) {
                 try {
+                    if (!pgn.startsWith("1. ")) {
+                        continue;
+                    }
+                    pgn = pgn.replace("1-0", "").replace("0-1", "").replace("1/2-1/2", "").trim();
+
                     Board board = new Board();
                     MoveList moveList = new MoveList();
                     moveList.loadFromSan(pgn);
@@ -74,11 +75,11 @@ public class QueueSmallAdder {
                                 if (!board.doMove(move, true)) {
                                     throw new IllegalStateException();
                                 }
-                                ;
                             }
                     );
                     addGame(moveList.toSanWithMoveNumbers());
-                } catch (Exception _) {
+                } catch (Exception e) {
+                    logger.error(e.getMessage(), e);
                 }
             }
         } catch (Exception e) {

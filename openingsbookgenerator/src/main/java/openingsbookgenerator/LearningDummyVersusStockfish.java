@@ -38,6 +38,7 @@ public class LearningDummyVersusStockfish {
 
                 board.doMove(next, true);
                 moveList.add(next);
+                System.err.println(moveList.toSanWithMoveNumbers());
             }
         } catch (Exception e) {
             logger.error(e.getMessage(), e);

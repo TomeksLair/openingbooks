@@ -3,7 +3,6 @@ package openingsbookgenerator;
 import com.github.bhlangonijr.chesslib.Board;
 import com.github.bhlangonijr.chesslib.move.MoveList;
 import database.ManualCpUpdater;
-import database.Position;
 import database.Utils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,7 +15,6 @@ import java.util.concurrent.TimeUnit;
 
 import static database.Utils.getDbKeyBySan;
 import static database.Utils.getFromDB;
-import static openingsbookgenerator.StockfishEngine.suitsAnalysis;
 
 public class QueuePicker {
 
@@ -27,6 +25,8 @@ public class QueuePicker {
     private final static String filename = switch (System.getenv("COMPUTERNAME")) {
         case "DESKTOP-7EO4934" ->
                 "C:\\Users\\User\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
+        case "DESKTOP-VJ2NA43" ->
+                "C:\\Users\\User\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
         case "DESKTOP-34MSTI6" ->
                 "C:\\Users\\Pro\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
         default -> throw new IllegalStateException("Unexpected value: " + System.getenv("COMPUTERNAME"));
@@ -34,7 +34,7 @@ public class QueuePicker {
 
     static void main(String[] args) throws Exception {
 
-        StockfishEngine.getChessifyStockfishEngine().warmup();
+//        StockfishEngine.getChessifyStockfishEngine().warmup();
 
         scheduler.scheduleWithFixedDelay(
                 QueuePicker::submitTheMostPopular,
@@ -99,17 +99,13 @@ public class QueuePicker {
             moveListObj.loadFromSan(moveList);
             Board board = new Board();
             moveListObj.forEach(it -> board.doMove(it, true));
-            Position fromDB = Utils.getFromDB(moveListObj, false, false, false);
-            if (!suitsAnalysis(fromDB.getChessDBNode(), Utils.getDbKeyBySan(moveListObj))) {
-                delete(board.getFen(false, true));
-                continue;
-            }
             while (!moveListObj.isEmpty()) {
 
                 logger.info("Anazyzing in backgrond: {}", moveListObj.toSanWithMoveNumbers());
 
-                getFromDB(moveListObj, true, true, true);
+                getFromDB(moveListObj, false, false, true);
                 StockfishEngine.getChessifyStockfishEngine().getBestMove(getDbKeyBySan(moveListObj));
+                delete(board.getFen(false, true));
                 moveListObj.removeLast();
                 ManualCpUpdater.INSTANCE.run(getDbKeyBySan(moveListObj));
             }

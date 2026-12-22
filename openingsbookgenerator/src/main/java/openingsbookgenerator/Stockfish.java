@@ -77,7 +77,7 @@ public class Stockfish {
      */
     public void sendCommand(String command) {
         try {
-            logger.info("> {}", command);
+            logger.debug("> {}", command);
             processWriter.write(command + "\n");
             processWriter.flush();
         } catch (IOException e) {
@@ -135,7 +135,7 @@ public class Stockfish {
                 text = executorService.submit(() -> {
                     try {
                         String s = processReader.readLine();
-                        logger.info("< {}", s);
+                        logger.debug("< {}", s);
                         return s;
                     } catch (IOException e) {
                         throw new RuntimeException(e);

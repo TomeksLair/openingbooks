@@ -20,7 +20,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import static database.Utils.SCORE_THEN_UCI_MOVE_NODE_COMPARATOR;
-import static openingsbookgenerator.StockfishEngine.suitsAnalysis;
 
 public class QueueMiddle {
 
@@ -28,19 +27,22 @@ public class QueueMiddle {
 
     private final static String inputFileName = switch (System.getenv("COMPUTERNAME")) {
         case "DESKTOP-7EO4934" -> "d:\\pgns\\DESKTOP-34MSTI6.sqlite";
+        case "DESKTOP-VJ2NA43" -> "d:\\pgns\\DESKTOP-VJ2NA43.sqlite";
+//        case "DESKTOP-VJ2NA43" -> "C:\\Users\\User\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
         case "DESKTOP-34MSTI6" ->
                 "C:\\Users\\Pro\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
         default -> throw new IllegalStateException("Unexpected value: " + System.getenv("COMPUTERNAME"));
     };
 
     private final static String outputFileName = switch (System.getenv("COMPUTERNAME")) {
-        case "DESKTOP-7EO4934" ->
+        case "DESKTOP-7EO4934", "DESKTOP-VJ2NA43" ->
                 "C:\\Users\\User\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
         case "DESKTOP-34MSTI6" ->
                 "C:\\Users\\Pro\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
         default -> throw new IllegalStateException("Unexpected value: " + System.getenv("COMPUTERNAME"));
     };
 
+    private static volatile int progress = 0;
 
     public static void ddl() {
         var ddl = """
@@ -84,8 +86,18 @@ public class QueueMiddle {
         scheduler.scheduleWithFixedDelay(
                 QueueMiddle::job,
                 0,
-                10_000,
-                TimeUnit.MILLISECONDS
+                1,
+                TimeUnit.NANOSECONDS
+        );
+
+        scheduler.scheduleWithFixedDelay(
+                () -> {
+                    logger.info("Progress: {}", progress);
+                    progress = 0;
+                },
+                1,
+                1,
+                TimeUnit.SECONDS
         );
     }
 
@@ -100,6 +112,7 @@ public class QueueMiddle {
         }
         onePgn(test);
         putAtTheEndOfQueueGame(test);
+        progress++;
     }
 
     private static String pickUpOneGameForAnalyzis() {
@@ -110,9 +123,11 @@ public class QueueMiddle {
              var rs = stmt.executeQuery(sql)) {
 
             if (rs.next()) {
+                if (progress == 0) {
                 logger.info("Picking up entry created on: {}",
                         LocalDateTime.ofEpochSecond(rs.getLong(2) / 1000,
                                 (int) (Math.abs(rs.getLong(2)) % 1000) * 1_000_000, ZoneOffset.UTC));
+                }
                 return rs.getString(1);
             }
         } catch (Exception e) {
@@ -149,7 +164,7 @@ public class QueueMiddle {
             }
             logger.debug("Extracted {} from {}", moveListToAnalysis.toSanWithMoveNumbers(), moveList.toSanWithMoveNumbers());
             Position fromDB = Utils.getFromDB(moveListToAnalysis, false, false, false);
-            if (suitsAnalysis(fromDB.getChessDBNode(), Utils.getDbKeyBySan(moveList))) {
+            if (fromDB.getChessDBNode() == null) {
                 saveGame(board2.getFen(false, true),
                         pgn, moveListToAnalysis);
             } else {
@@ -198,7 +213,7 @@ public class QueueMiddle {
             case "1. d4 d5 2. c4 e6 ":
                 return Collections.singletonList("b1c3");
         }
-        Position byFen = Utils.getFromDB(moveList, false, false, false);
+        Position byFen = Utils.getFromDB(moveList, true, false, false);
         return byFen.getChessDBNode() != null && byFen.getChessDBNode().moves != null && !byFen.getChessDBNode().moves.isEmpty() && Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).score.canConvertToInt() ?
                 Collections.singletonList(Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).uci)
                 : Collections.emptyList();

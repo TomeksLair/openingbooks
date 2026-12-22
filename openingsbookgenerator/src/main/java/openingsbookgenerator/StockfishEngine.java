@@ -56,7 +56,7 @@ public class StockfishEngine {
                 moves.stream().filter(it -> it.score.canConvertToInt()).toList().size();
 
         boolean eventual2 = chessDBNode.
-                moves.stream().filter(it -> !it.score.canConvertToInt()).toList().isEmpty();
+                moves.stream().allMatch(it -> it.score.canConvertToInt());
 
         return eventual < 6 && !eventual2;
     }
@@ -87,7 +87,8 @@ public class StockfishEngine {
             }
         }
 
-        var moveNodes = chessDBNode.moves.stream().sorted(Comparator.comparing(o -> o.score.asInt())).toList();
+        var moveNodes = chessDBNode.moves.stream().filter(it -> it.score.canConvertToInt())
+                .sorted(Comparator.comparing(o -> o.score.asInt())).toList();
 
         EngineNode engineNode = new EngineNode();
         engineNode.setBestMove(new EngineNode.BestMove(moveNodes.getLast().score.asInt(), moveNodes.getLast().uci));
