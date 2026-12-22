@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Chess.com Move List Extractor",
+  "version": "1.0",
+  "description": "Extracts the current game's move list from Chess.com",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
