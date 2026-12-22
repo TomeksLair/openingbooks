@@ -37,6 +37,12 @@ public class Utils {
                 if (o2.score.asInt() != o1.score.asInt()) {
                     return o2.score.asInt() - o1.score.asInt();
                 }
+                if (o1.stockfishCp != null && o2.stockfishCp != null) {
+                    int retVal = o1.stockfishCp.compareTo(o2.stockfishCp);
+                    if (retVal != 0) {
+                        return -retVal;
+                    }
+                }
                 return o2.uci.compareTo(o1.uci);
             } else {
                 return -1;
@@ -234,7 +240,28 @@ public class Utils {
                                      boolean retryGetFromChessDbCnIfEmpty,
                                      boolean createDummyIfNotExist) {
         String dbFen = Utils.getDbKeyBySan(moveList);
-        return getFromDB(dbFen, getFromChessDbCnIfEmpty, retryGetFromChessDbCnIfEmpty, createDummyIfNotExist);
+        Position byFen = Database.INSTANCE.getByFen(dbFen);
+        if (byFen.getChessDBNode() == null && getFromChessDbCnIfEmpty) {
+            queryMyself(dbFen);
+            ManualCpUpdater.INSTANCE.run(dbFen);
+            MoveList backup = new MoveList(moveList);
+            while (!backup.isEmpty()) {
+                backup.removeLast();
+                dbFen = Utils.getDbKeyBySan(backup);
+                ManualCpUpdater.INSTANCE.run(dbFen);
+            }
+            byFen = Database.INSTANCE.getByFen(dbFen);
+        }
+        if (byFen.getChessDBNode() != null && retryGetFromChessDbCnIfEmpty &&
+                byFen.getChessDBNode().status.equals("ok") && byFen.getChessDBNode().moves.stream().filter(move -> move.score.canConvertToInt()).toList().isEmpty()) {
+            queryMyself(dbFen);
+            byFen = Database.INSTANCE.getByFen(dbFen);
+        }
+        if (byFen.getChessDBNode() == null && createDummyIfNotExist) {
+            getFromDatabaseAndCreateDummyIfNotPresent(dbFen);
+            byFen = Database.INSTANCE.getByFen(dbFen);
+        }
+        return byFen;
     }
 
     public static Position getFromDB(String dbFen,

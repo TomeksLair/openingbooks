@@ -18,6 +18,7 @@ public class Database {
     public static Database INSTANCE = new Database(switch (System.getenv("COMPUTERNAME")) {
         case "DESKTOP-7EO4934" -> "c:\\Users\\User\\IdeaProjects\\database\\";
         case "DESKTOP-34MSTI6" -> "c:\\Users\\Pro\\IdeaProjects\\database\\";
+        case "DESKTOP-VJ2NA43" -> "c:\\Users\\User\\IdeaProjects\\database\\";
         default -> throw new IllegalStateException("Unexpected value: " + System.getenv("COMPUTERNAME"));
     });
 
