@@ -42,7 +42,26 @@ public class QueueMiddle {
         default -> throw new IllegalStateException("Unexpected value: " + System.getenv("COMPUTERNAME"));
     };
 
-    private static volatile int progress = 0;
+    private static int progress = 0;
+    private static long timestamp = 0;
+
+    private static synchronized void incProgress() {
+        progress++;
+    }
+
+    private static synchronized void setTimestamp(long newTimestamp) {
+        timestamp = newTimestamp;
+    }
+
+    private static synchronized int getProgress() {
+        return progress;
+    }
+
+
+    private static synchronized void clearProgress() {
+        progress = 0;
+    }
+
 
     public static void ddl() {
         var ddl = """
@@ -92,8 +111,12 @@ public class QueueMiddle {
 
         scheduler.scheduleWithFixedDelay(
                 () -> {
-                    logger.info("Progress: {}", progress);
-                    progress = 0;
+                    logger.info("Progress: {}", getProgress());
+                    logger.info("Picking up entry created on: {}",
+                            LocalDateTime.ofEpochSecond(timestamp / 1000,
+                                    (int) (Math.abs(timestamp) % 1000) * 1_000_000, ZoneOffset.UTC));
+
+                    clearProgress();
                 },
                 1,
                 1,
@@ -112,7 +135,7 @@ public class QueueMiddle {
         }
         onePgn(test);
         putAtTheEndOfQueueGame(test);
-        progress++;
+        incProgress();
     }
 
     private static String pickUpOneGameForAnalyzis() {
@@ -123,11 +146,7 @@ public class QueueMiddle {
              var rs = stmt.executeQuery(sql)) {
 
             if (rs.next()) {
-                if (progress == 0) {
-                logger.info("Picking up entry created on: {}",
-                        LocalDateTime.ofEpochSecond(rs.getLong(2) / 1000,
-                                (int) (Math.abs(rs.getLong(2)) % 1000) * 1_000_000, ZoneOffset.UTC));
-                }
+                setTimestamp(rs.getLong(2));
                 return rs.getString(1);
             }
         } catch (Exception e) {
@@ -168,7 +187,12 @@ public class QueueMiddle {
                 saveGame(board2.getFen(false, true),
                         pgn, moveListToAnalysis);
             } else {
-                delete(board2.getFen(false, true));
+                if (StockfishEngine.suitsAnalysis(fromDB.getChessDBNode(), Utils.getDbKeyBySan(moveList))) {
+                    saveGame(board2.getFen(false, true),
+                            pgn, moveListToAnalysis);
+                } else {
+                    delete(board2.getFen(false, true));
+                }
             }
         }
     }
@@ -190,6 +214,7 @@ public class QueueMiddle {
             moveListCopy.add(moveList.get(i + 1));
 
         }
+        getBestMove(moveListCopy);
         return moveListCopy;
     }
 
@@ -240,6 +265,7 @@ public class QueueMiddle {
             moveListCopy.add(moveList.get(i));
             moveListCopy.add(moveList.get(i + 1));
         }
+        getBestMove(moveListCopy);
         return moveListCopy;
     }
 
