@@ -70,14 +70,19 @@ public class PgnHandler extends AbstractHandler implements Handler {
         BufferedImage capture = new Robot().createScreenCapture(screenRect);
         ImageIO.write(capture, "bmp", new File("C:\\Users\\Pro\\Desktop\\tmp.bmp"));
 
-        String uciCand;
-
-        if (byFen.getChessDBNode() != null && byFen.getChessDBNode().moves != null && !byFen.getChessDBNode().moves.isEmpty() && Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).score.canConvertToInt()) {
-            uciCand = Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).uci;
-        } else {
-            uciCand = getTexelBestMove(moveList);
-        }
-        String uci = uciCand;
+        String uci = switch (pgnFromUi) {
+            case "" -> "d2d4";
+            case "1. e4" -> "c7c6";
+            case "1. e4 c6 2. d4 d5 3. e5" -> "c6c5";
+            case "1. d4" -> "g8f6";
+            case "1. d4 d5", "1. d4 Nf6" -> "c2c4";
+            case "1. d4 d5 2. c4 e6" -> "b1c3";
+            case "1. d4 d5 2. c4 dxc4" -> "e2e4";
+            default ->
+                    byFen.getChessDBNode() != null && byFen.getChessDBNode().moves != null && !byFen.getChessDBNode().moves.isEmpty() && Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).score.canConvertToInt() ?
+                            Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).uci
+                            : getTexelBestMove(moveList);
+        };
 
         board.legalMoves().stream().filter(it -> it.toString().equals(uci)).findFirst().ifPresent(move -> {
             if (board.getPiece(move.getFrom()) == Piece.WHITE_KING || board.getPiece(move.getFrom()) == Piece.BLACK_KING) {

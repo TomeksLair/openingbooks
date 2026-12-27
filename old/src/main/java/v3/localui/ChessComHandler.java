@@ -23,6 +23,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import static database.Utils.SCORE_THEN_UCI_MOVE_NODE_COMPARATOR;
+
 public class ChessComHandler extends AbstractHandler implements Handler {
 
     private static final Logger logger = LoggerFactory.getLogger(ChessComHandler.class);
@@ -99,8 +101,8 @@ public class ChessComHandler extends AbstractHandler implements Handler {
             case "1. d4 d5 2. c4 e6" -> "b1c3";
             case "1. d4 d5 2. c4 dxc4" -> "e2e4";
             default ->
-                    byFen.getChessDBNode() != null && byFen.getChessDBNode().moves != null && !byFen.getChessDBNode().moves.isEmpty() && Collections.min(byFen.getChessDBNode().moves, MOVE_NODE_COMPARATOR).score.canConvertToInt() ?
-                            Collections.min(byFen.getChessDBNode().moves, MOVE_NODE_COMPARATOR).uci
+                    byFen.getChessDBNode() != null && byFen.getChessDBNode().moves != null && !byFen.getChessDBNode().moves.isEmpty() && Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).score.canConvertToInt() ?
+                            Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).uci
                             : getTexelBestMove(moveList);
         };
 
