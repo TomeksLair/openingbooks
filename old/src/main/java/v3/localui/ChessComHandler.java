@@ -19,24 +19,16 @@ import java.awt.*;
 import java.awt.event.InputEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.IOException;
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
-public class ChessComHandler implements Handler {
+public class ChessComHandler extends AbstractHandler implements Handler {
 
     private static final Logger logger = LoggerFactory.getLogger(ChessComHandler.class);
 
-    private final static Random random = new Random();
-
-    private final LocalTexel localTexel;
-
-    ChessComHandler() {
-        localTexel = new LocalTexel("C:\\Users\\Pro\\szachy\\engines\\texel112\\bin\\texel64-avx2");
-        localTexel.startEngine();
-
+    ChessComHandler(LocalTexel localTexel) {
+        super(localTexel);
     }
 
     public static final Comparator<MoveNode> MOVE_NODE_COMPARATOR = (o1, o2) ->
@@ -136,44 +128,6 @@ public class ChessComHandler implements Handler {
 
     }
 
-    private String getTexelBestMove(MoveList moveList) throws IOException {
-        Board board = new Board();
-        for (Move move : moveList) {
-            board.doMove(move, true);
-        }
-        long x = random.nextInt(5) + 1;
 
-        String firstTry = localTexel.getBestMove(moveList, 3, 3000, 1000).getBestMove().getUci();
 
-        Optional<Move> first = board.legalMoves().stream().filter(it -> it.toString().equals(firstTry)).findFirst();
-        if (first.isPresent()) {
-            if (board.getPiece(first.get().getTo()) != Piece.NONE ||
-                    board.getPiece(first.get().getFrom()) == Piece.WHITE_KING &&
-                            board.getPiece(first.get().getFrom()) == Piece.BLACK_KING || board.isKingAttacked()) {
-                Utils.sleep(1, (4L * x + 1) * 30);
-                return firstTry;
-            }
-        }
-
-        long enginePower = ChronoUnit.DAYS.between(LocalDate.of(
-                2026, 9, 12), LocalDate.now());
-
-        String uci = localTexel.getBestMove(moveList, 2, 3000, (int) enginePower).getBestMove().getUci();
-
-        Optional<Move> first1 = board.legalMoves().stream().filter(it -> it.toString().equals(uci)).findFirst();
-        if (first1.isPresent()) {
-            if (board.getPiece(first1.get().getTo()) == Piece.NONE &&
-                    board.getPiece(first1.get().getFrom()) != Piece.WHITE_KING &&
-                    board.getPiece(first1.get().getFrom()) != Piece.BLACK_KING && !board.isKingAttacked()) {
-                Utils.sleep(x * x * 100, (x + 1) * (x + 1) * 100);
-            } else {
-                Utils.sleep(1, (4 * x + 1) * 30);
-            }
-        }
-        return uci;
-    }
-
-    enum GameType {
-        ULTRA_BULLET_JEDNA_CZWARTA, BLITZ_TRZY_PLUS_ZERO, BULLET_JEDEN_PLUS_ZERO
-    }
 }
