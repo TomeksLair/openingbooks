@@ -90,6 +90,15 @@ public class Database {
     private String getSQLiteFileByFen(String fen) {
         String depth0 = databaseDirectory + fen.split("[/ ]")[0];
         if (new File(depth0).exists() && new File(depth0).isDirectory()) {
+            String depth1 = databaseDirectory +
+                    fen.split("[/ ]")[0] + File.separator +
+                    fen.split("[/ ]")[1];
+            if (new File(depth1).exists() && new File(depth1).isDirectory()) {
+                return (databaseDirectory +
+                        fen.split("[/ ]")[0] + File.separator +
+                        fen.split("[/ ]")[1] + File.separator +
+                        fen.split("[/ ]")[2] + ".sqlite").toLowerCase();
+            }
             return (databaseDirectory + fen.split("[/ ]")[0] + File.separator +
                     fen.split("[/ ]")[1] + ".sqlite").toLowerCase();
         }
