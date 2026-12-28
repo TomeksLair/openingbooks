@@ -13,8 +13,8 @@ public class LocalUI {
         Javalin.create(
                 javalinConfig -> {
                     javalinConfig.routes.get("/cdb", new GetHandler());
-                    javalinConfig.routes.get("/pgn", new PgnHandler(PgnHandler.GameType.BULLET_JEDEN_PLUS_ZERO, localTexel));
-                    javalinConfig.routes.get("/chesscom", new ChessComHandler(localTexel));
+                    javalinConfig.routes.get("/pgn", new PgnHandler(GameType.BULLET_JEDEN_PLUS_ZERO, localTexel));
+                    javalinConfig.routes.get("/chesscom", new ChessComHandler(localTexel, GameType.BULLET_JEDEN_PLUS_JEDEN));
                 }).start(7070);
     }
 

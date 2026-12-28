@@ -64,6 +64,21 @@ public class Utils {
         }
     }
 
+    public static void sleepUntil(long a, long b) {
+        //1798410901048
+        long now = System.currentTimeMillis();
+        long until = a + RANDOM.nextLong(b - a);
+        if (now < until) {
+            try {
+                Thread.sleep(until - now);
+                logger.info("slept: " + (-now + until));
+            } catch (InterruptedException _) {
+            }
+        } else {
+            logger.info("underslept: " + (now - until));
+        }
+    }
+
     public static String getNote(MoveNode moveNode) {
         List<String> parts = new ArrayList<>();
         if (moveNode.stockfishCp != null) {

@@ -126,7 +126,7 @@ public class LocalTexel {
 
         while (true) {
             String text = processReader.readLine();
-            logger.info(text);
+            logger.debug(text);
 
             Matcher matcher = bestMovePattern.matcher(text);
             if (matcher.matches()) {

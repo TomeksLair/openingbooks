@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 
 import static database.Utils.getDbKeyBySan;
 import static database.Utils.getFromDB;
-import static v3.localui.ChessComHandler.MOVE_NODE_COMPARATOR;
+import static v3.localui.GetHandler.MOVE_NODE_COMPARATOR;
 
 public class ManualGameImporter {
 

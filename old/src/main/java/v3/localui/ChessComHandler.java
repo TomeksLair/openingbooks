@@ -1,10 +1,8 @@
 package v3.localui;
 
 import com.github.bhlangonijr.chesslib.Board;
-import com.github.bhlangonijr.chesslib.Piece;
 import com.github.bhlangonijr.chesslib.move.Move;
 import com.github.bhlangonijr.chesslib.move.MoveList;
-import database.MoveNode;
 import database.Position;
 import database.Utils;
 import io.javalin.http.Context;
@@ -20,8 +18,6 @@ import java.awt.event.InputEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
 
 import static database.Utils.SCORE_THEN_UCI_MOVE_NODE_COMPARATOR;
 
@@ -29,31 +25,9 @@ public class ChessComHandler extends AbstractHandler implements Handler {
 
     private static final Logger logger = LoggerFactory.getLogger(ChessComHandler.class);
 
-    ChessComHandler(LocalTexel localTexel) {
-        super(localTexel);
+    ChessComHandler(LocalTexel localTexel, GameType gameType) {
+        super(localTexel, gameType);
     }
-
-    public static final Comparator<MoveNode> MOVE_NODE_COMPARATOR = (o1, o2) ->
-
-    {
-        if (o1.score.canConvertToInt()) {
-            if (o2.score.canConvertToInt()) {
-                if (o2.score.asInt() != o1.score.asInt()) {
-                    return o2.score.asInt() - o1.score.asInt();
-                }
-                return o2.uci.compareTo(o1.uci);
-            } else {
-                return -1;
-            }
-        } else {
-            if (o2.score.canConvertToInt()) {
-                return 1;
-            } else {
-                return 0;
-            }
-        }
-
-    };
 
     public void handle(@NotNull Context context) throws Exception {
 
@@ -82,13 +56,14 @@ public class ChessComHandler extends AbstractHandler implements Handler {
         Robot robot = new Robot();
         Point backup = MouseInfo.getPointerInfo().getLocation();
 
-        int x1 = moveList.size() % 2 == 0 ? 259 : 259 + 568;
-        int y1 = moveList.size() % 2 == 0 ? 154 + 568 : 154;
+        int x1 = moveList.size() % 2 == 0 ? 210 : 210 + 637;
+        int y1 = moveList.size() % 2 == 0 ? 137 + 637 : 137;
 
-        int x2 = moveList.size() % 2 == 0 ? 259 + 568 : 259;
-        int y2 = moveList.size() % 2 == 0 ? 154 : 154 + 568;
+        int x2 = moveList.size() % 2 == 0 ? 210 + 637 : 210;
+        int y2 = moveList.size() % 2 == 0 ? 137 : 137 + 637;
 
-        Rectangle screenRect = new Rectangle(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2) - Math.min(x1, x2), Math.max(y1, y2) - Math.min(y1, y2));
+//        Rectangle screenRect = new Rectangle(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2) - Math.min(x1, x2), Math.max(y1, y2) - Math.min(y1, y2));
+        Rectangle screenRect = new Rectangle(Math.min(x1, x2), Math.min(y1, y2), 800, 800);
         BufferedImage capture = new Robot().createScreenCapture(screenRect);
         ImageIO.write(capture, "bmp", new File("C:\\Users\\Pro\\Desktop\\tmp.bmp"));
 
@@ -107,13 +82,6 @@ public class ChessComHandler extends AbstractHandler implements Handler {
         };
 
         board.legalMoves().stream().filter(it -> it.toString().equals(uci)).findFirst().ifPresent(move -> {
-            if ((board.getPiece(move.getFrom()) == Piece.WHITE_KING || board.getPiece(move.getFrom()) == Piece.BLACK_KING)
-                    && !board.isKingAttacked()
-                    && board.getPiece(move.getTo()) == Piece.NONE
-                    && (!List.of("e1g1", "e1c1", "e8g8", "e8c8").contains(move.toString()))) {
-                context.result(move.toString());
-//                return;
-            }
             int i = move.getFrom().getFile().ordinal();
             int j = move.getFrom().getRank().ordinal();
             robot.mouseMove(x1 + (2 * i + 1) * (x2 - x1) / 16, y1 + (2 * j + 1) * (y2 - y1) / 16);

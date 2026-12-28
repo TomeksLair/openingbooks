@@ -1,7 +1,6 @@
 package v3.localui;
 
 import com.github.bhlangonijr.chesslib.Board;
-import com.github.bhlangonijr.chesslib.Piece;
 import com.github.bhlangonijr.chesslib.move.Move;
 import com.github.bhlangonijr.chesslib.move.MoveList;
 import database.Position;
@@ -26,11 +25,8 @@ public class PgnHandler extends AbstractHandler implements Handler {
 
     private static final Logger logger = LoggerFactory.getLogger(PgnHandler.class);
 
-    private final GameType gameType;
-
     PgnHandler(GameType gameType, LocalTexel localTexel) {
-        super(localTexel);
-        this.gameType = gameType;
+        super(localTexel, gameType);
 
     }
 
@@ -85,9 +81,6 @@ public class PgnHandler extends AbstractHandler implements Handler {
         };
 
         board.legalMoves().stream().filter(it -> it.toString().equals(uci)).findFirst().ifPresent(move -> {
-            if (board.getPiece(move.getFrom()) == Piece.WHITE_KING || board.getPiece(move.getFrom()) == Piece.BLACK_KING) {
-                context.result(move.toString());
-            }
             int i = move.getFrom().getFile().ordinal();
             int j = move.getFrom().getRank().ordinal();
             robot.mouseMove(x1 + (2 * i + 1) * (x2 - x1) / 16, y1 + (2 * j + 1) * (y2 - y1) / 16);
