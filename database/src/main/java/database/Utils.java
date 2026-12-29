@@ -37,11 +37,11 @@ public class Utils {
                 if (o2.score.asInt() != o1.score.asInt()) {
                     return o2.score.asInt() - o1.score.asInt();
                 }
-                if (o1.stockfishCp != null && o2.stockfishCp != null) {
-                    int retVal = o1.stockfishCp.compareTo(o2.stockfishCp);
-                    if (retVal != 0) {
-                        return -retVal;
-                    }
+                int o1Stockfish = o1.stockfishCp == null ? -30000 : o1.stockfishCp;
+                int o2Stockfish = o2.stockfishCp == null ? -30000 : o2.stockfishCp;
+                int retVal = o2Stockfish - o1Stockfish;
+                if (retVal != 0) {
+                    return retVal;
                 }
                 return o2.uci.compareTo(o1.uci);
             } else {
