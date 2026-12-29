@@ -115,7 +115,12 @@ public class LocalTexel {
         }
     }
 
-    public EngineNode getBestMove(String position, int depth, int movetime) throws IOException {
+    public EngineNode getBestMove(String position, int depth, int movetime, int strength) throws IOException {
+        sendCommand("setoption name Strength value " + strength);
+        return getBestMove("position fen " + position, depth, movetime);
+    }
+
+    private EngineNode getBestMove(String position, int depth, int movetime) throws IOException {
         sendCommand(position);
         //go depth x movetime y
         sendCommand("go depth " + depth + " movetime " + movetime);

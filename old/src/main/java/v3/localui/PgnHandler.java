@@ -18,6 +18,7 @@ import java.awt.event.InputEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.Collections;
+import java.util.Optional;
 
 import static database.Utils.SCORE_THEN_UCI_MOVE_NODE_COMPARATOR;
 
@@ -80,7 +81,9 @@ public class PgnHandler extends AbstractHandler implements Handler {
                             : getTexelBestMove(moveList);
         };
 
-        board.legalMoves().stream().filter(it -> it.toString().equals(uci)).findFirst().ifPresent(move -> {
+        Optional<Move> first = board.legalMoves().stream().filter(it -> it.toString().equals(uci)).findFirst();
+        if (first.isPresent()) {
+            Move move = first.get();
             int i = move.getFrom().getFile().ordinal();
             int j = move.getFrom().getRank().ordinal();
             robot.mouseMove(x1 + (2 * i + 1) * (x2 - x1) / 16, y1 + (2 * j + 1) * (y2 - y1) / 16);
@@ -92,7 +95,9 @@ public class PgnHandler extends AbstractHandler implements Handler {
             robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK);
             robot.mouseMove(backup.x, backup.y);
             context.result(move.toString());
-        });
+        } else {
+            context.result(uci);
+        }
 
 
     }

@@ -40,41 +40,86 @@ public class AbstractHandler {
 
         long start = System.currentTimeMillis();
 
-        var firstTry = localTexel.getBestMove(moveList, 6, 3000, 1000);
+        var uciResponse = localTexel.getBestMove(moveList, 6, 3000, 1000);
 
-        Optional<Move> first = legalMoves.stream().filter(it -> it.toString().equals(firstTry.getBestMove().getUci())).findFirst();
-        if (first.isPresent()) {
-            if (board.getPiece(first.get().getTo()) != Piece.NONE ||
-                    (List.of("e1g1", "e8g8", "e1c1", "e8c8").contains(first.toString()) &&
-                            (board.getPiece(first.get().getFrom()) == Piece.WHITE_KING
-                                    || board.getPiece(first.get().getFrom()) == Piece.BLACK_KING))
-                    || board.isKingAttacked()) {
+        // the only legal move - we are not thinking
+
+        if (uciResponse.getMultiPv() == null || uciResponse.getMultiPv().size() <= 1) {
+            Utils.sleepUntil(start + x * x * gameType.getNonTakeDelay(),
+                    start + 3 * (x + 1) * (x + 1) * gameType.getNonTakeDelay() / 2);
+            Utils.sleepUntil(start + 1, start + (4L * x + 1) * gameType.getTakeDelay());
+            return uciResponse.getBestMove().getUci();
+        }
+
+        int bestMoveMark = uciResponse.getBestMove().getCp();
+
+        // the only good move - we are not thinking
+
+        List<EngineNode.Move> notSoBadCandidates =
+                uciResponse.getMultiPv().values().stream().filter(
+                                it -> (it.getCp() + 49) / 100 == (bestMoveMark + 49) / 100).
+                        toList();
+
+        if (notSoBadCandidates.size() <= 1) {
+            Utils.sleepUntil(start + 1, start + (4L * x + 1) * gameType.getTakeDelay());
+            return uciResponse.getBestMove().getUci();
+        }
+
+        // firstly we are seeking for taking or castling:
+
+        Optional<EngineNode.Move> takesOrCastling = notSoBadCandidates.stream().filter(move -> {
+            Optional<Move> takesOrCastlingFromApi = legalMoves.stream().filter(it -> it.toString().equals(move.getUci())).findFirst();
+            if (takesOrCastlingFromApi.isEmpty()) {
+                return false;
+            }
+            if (move.getCp() >= 20_000) {
+                return true;
+            }
+            if (
+                    board.getPiece(takesOrCastlingFromApi.get().getFrom()) != Piece.WHITE_KING &&
+                            board.getPiece(takesOrCastlingFromApi.get().getFrom()) != Piece.BLACK_KING &&
+                            board.getPiece(takesOrCastlingFromApi.get().getTo()) != Piece.NONE) {
+                return true;
+            }
+            if ((board.getPiece(takesOrCastlingFromApi.get().getFrom()) == Piece.WHITE_KING ||
+                    board.getPiece(takesOrCastlingFromApi.get().getFrom()) == Piece.BLACK_KING)) {
+                return List.of("e1g1", "e8g8", "e1c1", "e8c8").contains(move.getUci());
+            }
+            return false;
+        }).findFirst();
+
+        if (takesOrCastling.isPresent()) {
+            Utils.sleepUntil(start + 1, start + (4L * x + 1) * gameType.getTakeDelay());
+            return takesOrCastling.get().getUci();
+        }
+
+        // check - we are not thinking
+
+        if (board.isKingAttacked()) {
+            Optional<EngineNode.Move> anyInCaseOfKingAttack = notSoBadCandidates.stream().filter(move -> {
+                Optional<Move> anyInCaseOfKingAttackFromApi = legalMoves.stream().filter(it -> it.toString().equals(move.getUci())).findFirst();
+                return anyInCaseOfKingAttackFromApi.isPresent();
+            }).findFirst();
+            if (anyInCaseOfKingAttack.isPresent()) {
                 Utils.sleepUntil(start + 1, start + (4L * x + 1) * gameType.getTakeDelay());
-                return firstTry.getBestMove().getUci();
+                return anyInCaseOfKingAttack.get().getUci();
             }
         }
 
-        var uci = localTexel.getBestMove(moveList, 6, 3000, 112);
+        //any apart from aggressive pawn push, return of the knight or stupid king walk
 
-        Optional<EngineNode.Move> first3 = uci.getMultiPv().values().stream().filter(move -> {
-            if (board.isKingAttacked()) {
-                return true;
-            }
+        Optional<EngineNode.Move> anyApartFromAggressivePawnPushReturnOfTheKnight = notSoBadCandidates.stream().filter(move -> {
             Optional<Move> first2 = legalMoves.stream().filter(it -> it.toString().equals(move.getUci())).findFirst();
             if (first2.isPresent()) {
-                if (board.getPiece(first2.get().getTo()) == Piece.NONE && (board.getPiece(first2.get().getFrom()) == Piece.WHITE_KING || board.getPiece(first2.get().getFrom()) == Piece.BLACK_KING)) {
-                    if (List.of("e1g1", "e8g8", "e1c1", "e8c8").contains(move.getUci())) {
-                        return true;
-                    } else {
-                        logger.info("Stuping king walk: " + move.getUci());
-                        return false;
-                    }
+                if (board.getPiece(first2.get().getFrom()) == Piece.WHITE_KING || board.getPiece(first2.get().getFrom()) == Piece.BLACK_KING) {
+                    logger.info("Stuping king walk: {}", move.getUci());
+                    return false;
                 }
                 if (board.getPiece(first2.get().getFrom()) == Piece.WHITE_PAWN || board.getPiece(first2.get().getFrom()) == Piece.BLACK_PAWN) {
                     if (!List.of("a2a4", "h2h4", "a7a5", "h7h5").contains(move.getUci())) {
                         return true;
                     } else {
-                        logger.info("Aggressive pawn push: " + move.getUci());
+                        logger.info("Aggressive pawn push: {}", move.getUci());
                         return false;
                     }
                 }
@@ -98,31 +143,20 @@ public class AbstractHandler {
             return true;
         }).findFirst();
 
-        if (first3.isPresent()) {
-            Optional<Move> first1 = legalMoves.stream().filter(it -> it.toString().equals(first3.get().getUci())).findFirst();
-            if (first1.isPresent()) {
+        board.setSideToMove(board.getSideToMove().flip());
+        EngineNode danger = localTexel.getBestMove(board.getFen(false, true), 6, 3000, 1000);
 
-                if (board.getPiece(first1.get().getTo()) == Piece.NONE && board.getPiece(first1.get().getFrom()) != Piece.WHITE_KING && board.getPiece(first1.get().getFrom()) != Piece.BLACK_KING && !board.isKingAttacked()) {
-                    Utils.sleepUntil(start + x * x * gameType.getNonTakeDelay(),
-                            start + 3 * (x + 1) * (x + 1) * gameType.getNonTakeDelay() / 2);
-                } else {
-                    Utils.sleepUntil(start + 1, start + (4L * x + 1) * gameType.getTakeDelay());
-                }
-            }
-            return first3.get().getUci();
-        }
+        return "think!<br />" + danger.getBestMove().getUci();
 
-        Optional<Move> first1 = legalMoves.stream().filter(it -> it.toString().equals(uci.getBestMove().getUci())).findFirst();
-        if (first1.isPresent()) {
-
-            if (board.getPiece(first1.get().getTo()) == Piece.NONE && board.getPiece(first1.get().getFrom()) != Piece.WHITE_KING && board.getPiece(first1.get().getFrom()) != Piece.BLACK_KING && !board.isKingAttacked()) {
-                Utils.sleepUntil(start + x * x * gameType.getNonTakeDelay(),
-                        start + 3 * (x + 1) * (x + 1) * gameType.getNonTakeDelay() / 2);
-            } else {
-                Utils.sleepUntil(start + 1, start + (4L * x + 1) * gameType.getTakeDelay());
-            }
-        }
-        return uci.getBestMove().getUci();
+//        if (anyApartFromAggressivePawnPushReturnOfTheKnight.isPresent()) {
+//            Utils.sleepUntil(start + x * x * gameType.getNonTakeDelay(),
+//                    start + 3 * (x + 1) * (x + 1) * gameType.getNonTakeDelay() / 2);
+//            return anyApartFromAggressivePawnPushReturnOfTheKnight.get().getUci();
+//        }
+//
+//        Utils.sleepUntil(start + x * x * gameType.getNonTakeDelay(),
+//                start + 3 * (x + 1) * (x + 1) * gameType.getNonTakeDelay() / 2);
+//        return uciResponse.getBestMove().getUci();
     }
 
 }

@@ -10,6 +10,7 @@ public class LocalUI {
         var localTexel = new LocalTexel("C:\\Users\\Pro\\szachy\\engines\\texel112\\bin\\texel64-avx2");
         localTexel.startEngine();
 
+
         Javalin.create(
                 javalinConfig -> {
                     javalinConfig.routes.get("/cdb", new GetHandler());
