@@ -18,6 +18,7 @@ import java.awt.event.InputEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.Collections;
+import java.util.Optional;
 
 import static database.Utils.SCORE_THEN_UCI_MOVE_NODE_COMPARATOR;
 
@@ -56,14 +57,19 @@ public class ChessComHandler extends AbstractHandler implements Handler {
         Robot robot = new Robot();
         Point backup = MouseInfo.getPointerInfo().getLocation();
 
-        int x1 = moveList.size() % 2 == 0 ? 210 : 210 + 637;
-        int y1 = moveList.size() % 2 == 0 ? 137 + 637 : 137;
+        int x = 227;
+        int y = 154;
 
-        int x2 = moveList.size() % 2 == 0 ? 210 + 637 : 210;
-        int y2 = moveList.size() % 2 == 0 ? 137 : 137 + 637;
+        int h = 600;
 
-//        Rectangle screenRect = new Rectangle(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2) - Math.min(x1, x2), Math.max(y1, y2) - Math.min(y1, y2));
-        Rectangle screenRect = new Rectangle(Math.min(x1, x2), Math.min(y1, y2), 800, 800);
+        int x1 = moveList.size() % 2 == 0 ? x : x + h;
+        int y1 = moveList.size() % 2 == 0 ? y + h : y;
+
+        int x2 = moveList.size() % 2 == 0 ? x + h : x;
+        int y2 = moveList.size() % 2 == 0 ? y : y + h;
+
+        Rectangle screenRect = new Rectangle(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2) - Math.min(x1, x2), Math.max(y1, y2) - Math.min(y1, y2));
+//        Rectangle screenRect = new Rectangle(Math.min(x1, x2), Math.min(y1, y2), 800, 800);
         BufferedImage capture = new Robot().createScreenCapture(screenRect);
         ImageIO.write(capture, "bmp", new File("C:\\Users\\Pro\\Desktop\\tmp.bmp"));
 
@@ -81,7 +87,9 @@ public class ChessComHandler extends AbstractHandler implements Handler {
                             : getTexelBestMove(moveList);
         };
 
-        board.legalMoves().stream().filter(it -> it.toString().equals(uci)).findFirst().ifPresent(move -> {
+        Optional<Move> first = board.legalMoves().stream().filter(it -> it.toString().equals(uci)).findFirst();
+        if (first.isPresent()) {
+            Move move = first.get();
             int i = move.getFrom().getFile().ordinal();
             int j = move.getFrom().getRank().ordinal();
             robot.mouseMove(x1 + (2 * i + 1) * (x2 - x1) / 16, y1 + (2 * j + 1) * (y2 - y1) / 16);
@@ -93,7 +101,10 @@ public class ChessComHandler extends AbstractHandler implements Handler {
             robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK);
             robot.mouseMove(backup.x, backup.y);
             context.result(move.toString());
-        });
+        } else {
+            context.result(uci);
+        }
+
 
 
     }
