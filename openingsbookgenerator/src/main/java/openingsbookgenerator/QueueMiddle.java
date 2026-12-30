@@ -219,26 +219,9 @@ public class QueueMiddle {
     }
 
     private static List<String> getBestMove(MoveList moveList) {
-        switch (moveList.toSanWithMoveNumbers()) {
-            case "":
-                return Collections.singletonList("d2d4");
-            case "1. d4 ":
-                return Collections.singletonList("g8f6");
-            case "1. d4 d5 ":
-            case "1. d4 Nf6 ":
-                return Collections.singletonList("c2c4");
-            case "1. d4 Nf6 2. c4 e6 ":
-                return List.of("g2g3", "g1f3", "b1c3");
-            case "1. e4 ":
-                return List.of("c7c6", "c7c5");
-            case "1. d4 d5 2. c4 dxc4 ":
-                return Collections.singletonList("e2e4");
-            case "1. e4 c6 2. d4 d5 3. e5 ":
-                return Collections.singletonList("c6c5");
-            case "1. d4 d5 2. c4 e6 ":
-                return Collections.singletonList("b1c3");
-            case "1. d4 g6 2. e4 Bg7 ":
-                return List.of("g1f3");
+        List<String> cand = Utils.hardcodes(moveList.toSanWithMoveNumbers());
+        if (!cand.isEmpty()) {
+            return cand;
         }
         Position byFen = Utils.getFromDB(moveList, true, false, false);
         return byFen.getChessDBNode() != null && byFen.getChessDBNode().moves != null && !byFen.getChessDBNode().moves.isEmpty() && Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).score.canConvertToInt() ?

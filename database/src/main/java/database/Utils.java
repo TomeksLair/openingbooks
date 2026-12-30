@@ -18,10 +18,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 
 public class Utils {
 
@@ -301,4 +298,18 @@ public class Utils {
     }
 
 
+    public static List<String> hardcodes(String san) {
+        return switch (san.trim()) {
+            case "" -> Collections.singletonList("d2d4");
+            case "1. d4" -> Collections.singletonList("g8f6");
+            case "1. d4 d5", "1. d4 Nf6" -> Collections.singletonList("c2c4");
+            case "1. d4 Nf6 2. c4 e6" -> List.of("b1c3", "g2g3", "g1f3");
+            case "1. e4" -> List.of("c7c6", "c7c5");
+            case "1. d4 d5 2. c4 dxc4" -> Collections.singletonList("e2e4");
+            case "1. e4 c6 2. d4 d5 3. e5" -> Collections.singletonList("c6c5");
+            case "1. d4 d5 2. c4 e6" -> Collections.singletonList("b1c3");
+            case "1. d4 g6 2. e4 Bg7" -> List.of("g1f3");
+            default -> Collections.emptyList();
+        };
+    }
 }
