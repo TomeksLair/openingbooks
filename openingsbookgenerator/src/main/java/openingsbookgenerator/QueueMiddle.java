@@ -2,6 +2,7 @@ package openingsbookgenerator;
 
 
 import com.github.bhlangonijr.chesslib.Board;
+import com.github.bhlangonijr.chesslib.move.Move;
 import com.github.bhlangonijr.chesslib.move.MoveList;
 import database.Position;
 import database.Utils;
@@ -26,9 +27,8 @@ public class QueueMiddle {
     private static final Logger logger = LoggerFactory.getLogger(QueueMiddle.class);
 
     private final static String inputFileName = switch (System.getenv("COMPUTERNAME")) {
-        case "DESKTOP-7EO4934" -> "d:\\pgns\\DESKTOP-34MSTI6.sqlite";
-        case "DESKTOP-VJ2NA43" -> "d:\\pgns\\DESKTOP-VJ2NA43.sqlite";
-//        case "DESKTOP-VJ2NA43" -> "C:\\Users\\User\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
+        case "DESKTOP-VJ2NA43" ->
+                "C:\\Users\\User\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
         case "DESKTOP-34MSTI6" ->
                 "C:\\Users\\Pro\\IdeaProjects\\openingbooks\\openingsbookgenerator\\src\\main\\resources\\toAnalysis.sqlite";
         default -> throw new IllegalStateException("Unexpected value: " + System.getenv("COMPUTERNAME"));
@@ -100,6 +100,18 @@ public class QueueMiddle {
 
     static void main(String[] args) throws Exception {
 
+        Board board = new Board();
+        MoveList moveList = new MoveList();
+
+        for (Move move : board.legalMoves()) {
+            moveList.add(move);
+
+            logger.info("{}: {}", moveList.toSanWithMoveNumbers(), getBestMove(moveList, false));
+
+            moveList.removeLast();
+        }
+
+
         ddl();
 
         scheduler.scheduleWithFixedDelay(
@@ -129,16 +141,16 @@ public class QueueMiddle {
 
 
     private static void job() {
-        String test = pickUpOneGameForAnalyzis();
+        String test = pickUpOneGameForAnalysis();
         if (test == null) {
             return;
         }
-        onePgn(test);
+        onePgn(test, false);
         putAtTheEndOfQueueGame(test);
         incProgress();
     }
 
-    private static String pickUpOneGameForAnalyzis() {
+    private static String pickUpOneGameForAnalysis() {
 
         var sql = "SELECT sampleFullGame, lastProcessed FROM games ORDER BY lastProcessed ASC LIMIT 1;";
         try (var conn = DriverManager.getConnection("jdbc:sqlite:" + inputFileName);
@@ -156,15 +168,16 @@ public class QueueMiddle {
         return null;
     }
 
-    private static void onePgn(String pgn) {
+    public static boolean onePgn(String pgn, boolean useChessDbChina) {
 
+        boolean retVal = false;
         MoveList moveList = new MoveList();
         moveList.loadFromSan(pgn);
         Board board = new Board();
         moveList.forEach(it -> board.doMove(it, true));
 
-        MoveList moveListToAnalysis1 = willHappenWhenPlayingWhite(moveList);
-        MoveList moveListToAnalysis2 = willHappenWhenPlayingBlack(moveList);
+        MoveList moveListToAnalysis1 = willHappenWhenPlayingWhite(moveList, useChessDbChina);
+        MoveList moveListToAnalysis2 = willHappenWhenPlayingBlack(moveList, useChessDbChina);
 
         List<MoveList> moveLists = new ArrayList<>();
 
@@ -186,22 +199,25 @@ public class QueueMiddle {
             if (fromDB.getChessDBNode() == null) {
                 saveGame(board2.getFen(false, true),
                         pgn, moveListToAnalysis);
+                retVal = true;
             } else {
                 if (StockfishEngine.suitsAnalysis(fromDB.getChessDBNode(), Utils.getDbKeyBySan(moveList))) {
                     saveGame(board2.getFen(false, true),
                             pgn, moveListToAnalysis);
+                    retVal = true;
                 } else {
                     delete(board2.getFen(false, true));
                 }
             }
         }
+        return retVal;
     }
 
-    private static MoveList willHappenWhenPlayingWhite(MoveList moveList) {
+    private static MoveList willHappenWhenPlayingWhite(MoveList moveList, boolean useChessDbChina) {
         MoveList moveListCopy = new MoveList();
 
         for (int i = 0; i + 1 < moveList.size(); i += 2) {
-            Collection<String> best = getBestMove(moveListCopy);
+            Collection<String> best = getBestMove(moveListCopy, useChessDbChina);
             if (!best.contains(moveList.get(i).toString())) {
                 logger.debug("FALSE Path: [{}] Subpath: [{}] My choice: [{}]. Their choice: [{}]",
                         moveList.toSanWithMoveNumbers(),
@@ -214,22 +230,22 @@ public class QueueMiddle {
             moveListCopy.add(moveList.get(i + 1));
 
         }
-        getBestMove(moveListCopy);
+        getBestMove(moveListCopy, useChessDbChina);
         return moveListCopy;
     }
 
-    private static List<String> getBestMove(MoveList moveList) {
+    private static List<String> getBestMove(MoveList moveList, boolean useChessDbChina) {
         List<String> cand = Utils.hardcodes(moveList.toSanWithMoveNumbers());
         if (!cand.isEmpty()) {
             return cand;
         }
-        Position byFen = Utils.getFromDB(moveList, true, false, false);
+        Position byFen = Utils.getFromDB(moveList, useChessDbChina, false, false);
         return byFen.getChessDBNode() != null && byFen.getChessDBNode().moves != null && !byFen.getChessDBNode().moves.isEmpty() && Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).score.canConvertToInt() ?
                 Collections.singletonList(Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).uci)
                 : Collections.emptyList();
     }
 
-    private static MoveList willHappenWhenPlayingBlack(MoveList moveList) {
+    private static MoveList willHappenWhenPlayingBlack(MoveList moveList, boolean useChessDbChina) {
 
         if (moveList.isEmpty()) {
             return null;
@@ -238,7 +254,7 @@ public class QueueMiddle {
         moveListCopy.add(moveList.getFirst());
 
         for (int i = 1; i + 1 < moveList.size(); i += 2) {
-            Collection<String> best = getBestMove(moveListCopy);
+            Collection<String> best = getBestMove(moveListCopy, useChessDbChina);
             if (!best.contains(moveList.get(i).toString())) {
                 logger.debug("FALSE Path: [{}] Subpath: [{}] My choice: [{}]. Their choice: [{}]",
                         moveList.toSanWithMoveNumbers(),
@@ -250,7 +266,7 @@ public class QueueMiddle {
             moveListCopy.add(moveList.get(i));
             moveListCopy.add(moveList.get(i + 1));
         }
-        getBestMove(moveListCopy);
+        getBestMove(moveListCopy, useChessDbChina);
         return moveListCopy;
     }
 
