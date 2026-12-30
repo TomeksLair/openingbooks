@@ -237,6 +237,8 @@ public class QueueMiddle {
                 return Collections.singletonList("c6c5");
             case "1. d4 d5 2. c4 e6 ":
                 return Collections.singletonList("b1c3");
+            case "1. d4 g6 2. e4 Bg7 ":
+                return List.of("g1f3");
         }
         Position byFen = Utils.getFromDB(moveList, true, false, false);
         return byFen.getChessDBNode() != null && byFen.getChessDBNode().moves != null && !byFen.getChessDBNode().moves.isEmpty() && Collections.min(byFen.getChessDBNode().moves, SCORE_THEN_UCI_MOVE_NODE_COMPARATOR).score.canConvertToInt() ?
